@@ -1,0 +1,40 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --strictPort",
+    "build": "vite build -c vite.entry.config.ts",
+    "preview": "vite preview"
+  },
+  "ensera": {
+    "name": "Ensera Code Editor",
+    "slug": "ensera-codeEditor",
+    "apiBase": "http://localhost:8008/api",
+    "description": "A code editor plugin for Ensera",
+    "tags": [
+      "code",
+      "editor",
+      "development"
+    ]
+  },
+  "dependencies": {
+    "@ensera/plugin-frontend": "^0.1.0",
+    "@monaco-editor/react": "^4.7.0",
+    "@tailwindcss/vite": "^4.1.18",
+    "monaco-languages": "^2.11.1",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "react-file-icon": "^1.6.0",
+    "react-icons": "^5.5.0",
+    "zustand": "^5.0.11"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@types/react-file-icon": "^1.0.4",
+    "@vitejs/plugin-react": "^4.3.0",
+    "typescript": "^5.5.0",
+    "vite": "^5.4.0"
+  }
+}
