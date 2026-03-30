@@ -1,6 +1,10 @@
 import React from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { type PluginCtx } from "@ensera/plugin-frontend";
+import {
+  initializePluginTheme,
+  type PluginCtx,
+  setupContextMenuRelay,
+} from "@ensera/plugin-frontend";
 import "../index.css";
 import App from "./App";
 
@@ -14,6 +18,7 @@ function RootApp({ ctx }: { ctx: PluginCtx }) {
 function mount(container: HTMLElement, ctx: PluginCtx) {
   cleanup?.();
   cleanup = null;
+  initializePluginTheme(ctx.theme);
 
   container.innerHTML = "";
   const host = document.createElement("div");
@@ -22,8 +27,10 @@ function mount(container: HTMLElement, ctx: PluginCtx) {
   reactRoot = createRoot(host);
   reactRoot.render(<RootApp ctx={ctx} />);
 
+  const cleanupCtxMenu = setupContextMenuRelay(ctx);
   cleanup = () => {
     try {
+      cleanupCtxMenu();
       reactRoot?.unmount();
     } finally {
       reactRoot = null;

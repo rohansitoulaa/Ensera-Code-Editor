@@ -23,37 +23,10 @@
       import { mount, unmount } from "/src/entry.tsx";
       const root = document.getElementById("root");
 
-      let cleanup = null; // 👈 must be declared BEFORE use
-
-      // 👉 TEMP: local dev fallback if Core doesn't init
-      const DEV_MODE = true;
-
-      if (DEV_MODE) {
-        const dummyCtx = {
-          userId: "user_123",
-          orgId: "org_abc",
-          featureFlags: {},
-          theme: "light",
-        };
-
-        const dummyToken = "dev-token";
-
-        (async () => {
-          try {
-            cleanup?.();
-            cleanup = await mount(root, { ...dummyCtx, token: dummyToken });
-          } catch (e) {
-            showError("Dev mount failed: " + (e?.message || e));
-          }
-        })();
-      }
-
-      // instanceId is safe to keep in URL for routing/debugging (NOT token)
       const params = new URLSearchParams(location.search);
       const instanceId = params.get("instanceId") || undefined;
 
-      // Tell Core iframe is alive
-      window.parent.postMessage({ type: "ENSERA_READY", instanceId }, "*");
+      let cleanup = null;
 
       function showError(msg) {
         root.innerHTML =
@@ -62,49 +35,71 @@
           "</div>";
       }
 
-      window.addEventListener("message", async (ev) => {
-        const msg = ev.data;
-        if (!msg || typeof msg !== "object") return;
+      const isStandalone = window.parent === window;
 
-        // INIT comes from Core
-        if (msg.type === "ENSERA_INIT") {
-          if (instanceId && msg.instanceId && msg.instanceId !== instanceId)
-            return;
+      if (isStandalone) {
+        const banner = document.createElement("div");
+        banner.textContent = "DEV MODE";
+        banner.style.cssText =
+          "position:fixed;top:0;left:0;right:0;z-index:99999;padding:4px 12px;" +
+          "background:#f59e0b;color:#000;font:600 12px/1.4 ui-sans-serif;text-align:center;";
+        document.body.prepend(banner);
 
-          const payload = msg.payload || {};
-          const ctx = payload.ctx;
-          const token = payload.token;
+        const devCtx = {
+          userId: "dev-user",
+          workspaceId: "dev-workspace",
+          spaceId: "dev-space",
+          instanceId: instanceId || "dev-instance",
+          featureSlug: "ensera-codeEditor",
+          apiBase: "http://localhost:8008/api",
+          token: "",
+        };
 
-          if (!ctx) return showError("Missing ctx from Core");
+        try {
+          cleanup = await mount(root, devCtx);
+        } catch (e) {
+          showError("Feature crashed: " + (e?.message || e));
+        }
+      } else {
+        window.parent.postMessage({ type: "ENSERA_READY", instanceId }, "*");
 
-          try {
-            cleanup?.();
-            cleanup = await mount(root, { ...ctx, token });
-          } catch (e) {
-            showError("Feature crashed: " + (e?.message || e));
+        window.addEventListener("message", async (ev) => {
+          const msg = ev.data;
+          if (!msg || typeof msg !== "object") return;
+
+          if (msg.type === "ENSERA_INIT") {
+            if (instanceId && msg.instanceId && msg.instanceId !== instanceId)
+              return;
+
+            const payload = msg.payload || {};
+            const ctx = payload.ctx;
+            const token = payload.token;
+
+            if (!ctx) return showError("Missing ctx from Core");
+
+            try {
+              cleanup?.();
+              cleanup = await mount(root, { ...ctx, token });
+            } catch (e) {
+              showError("Feature crashed: " + (e?.message || e));
+            }
           }
-        }
 
-        // Core may tell us to shut down (unmount)
-        if (msg.type === "ENSERA_SHUTDOWN") {
-          if (instanceId && msg.instanceId && msg.instanceId !== instanceId)
-            return;
+          if (msg.type === "ENSERA_SHUTDOWN") {
+            if (instanceId && msg.instanceId && msg.instanceId !== instanceId)
+              return;
 
-          try {
-            cleanup?.();
-            cleanup = null;
-            await unmount?.();
-          } catch {}
-        }
+            try {
+              cleanup?.();
+              cleanup = null;
+              await unmount?.();
+            } catch {}
+          }
 
-        // Optional: pause/resume later
-        if (msg.type === "ENSERA_PAUSE") {
-          // feature SDK can hook this later
-        }
-        if (msg.type === "ENSERA_RESUME") {
-          // feature SDK can hook this later
-        }
-      });
+          if (msg.type === "ENSERA_PAUSE") {}
+          if (msg.type === "ENSERA_RESUME") {}
+        });
+      }
     </script>
   </body>
 </html>

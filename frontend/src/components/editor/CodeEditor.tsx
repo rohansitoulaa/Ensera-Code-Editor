@@ -1,21 +1,45 @@
 import Editor from "@monaco-editor/react";
+import { usePluginTheme } from "@ensera/plugin-frontend";
 import { useEditorStore, findNode } from "../../store/editor.store";
 import { getLanguage } from "../../lib/languageMap";
-
-/* ========== Welcome Screen ========== */
+import { getEditorThemePalette } from "../../lib/theme";
 
 function WelcomeScreen() {
+  const theme = usePluginTheme();
+  const palette = getEditorThemePalette(theme.mode);
+
   return (
-    <div className="flex items-center justify-center h-full bg-[#1e1e1e] text-[#969696] select-none">
-      <div className="text-center space-y-5">
-        <div className="text-7xl opacity-20 font-light">⟨/⟩</div>
-        <h1 className="text-2xl font-light text-[#cccccc] tracking-wide">
+    <div
+      className="flex h-full select-none items-center justify-center"
+      style={{
+        backgroundColor: palette.appBg,
+        color: palette.textSecondary,
+      }}
+    >
+      <div className="space-y-5 text-center">
+        <div
+          className="text-7xl font-light opacity-20"
+          style={{ color: palette.textMuted }}
+        >
+          {"</>"}
+        </div>
+        <h1
+          className="text-2xl font-light tracking-wide"
+          style={{ color: palette.textPrimary }}
+        >
           Mini VS Code
         </h1>
         <div className="space-y-2 text-sm">
           <p>Click on a file in the explorer to start editing</p>
-          <p className="text-[#666666] flex items-center justify-center gap-1.5">
-            <kbd className="px-1.5 py-0.5 bg-[#3c3c3c] rounded text-[#cccccc] text-[11px] font-mono border border-[#555]">
+          <p className="flex items-center justify-center gap-1.5">
+            <kbd
+              className="rounded border px-1.5 py-0.5 text-[11px] font-mono"
+              style={{
+                backgroundColor: palette.panelBg,
+                borderColor: palette.borderStrong,
+                color: palette.textPrimary,
+              }}
+            >
               Ctrl
             </kbd>
             <span>+ Click also opens and focuses the file tab</span>
@@ -26,14 +50,14 @@ function WelcomeScreen() {
   );
 }
 
-/* ========== Code Editor ========== */
-
 export default function CodeEditor() {
   const activeFileId = useEditorStore((s) => s.activeFileId);
-  const theme = useEditorStore((s) => s.theme);
+  const editorTheme = useEditorStore((s) => s.theme);
   const fontSize = useEditorStore((s) => s.fontSize);
   const tree = useEditorStore((s) => s.tree);
   const saveContent = useEditorStore((s) => s.saveContent);
+  const theme = usePluginTheme();
+  const palette = getEditorThemePalette(theme.mode);
 
   if (!activeFileId) return <WelcomeScreen />;
 
@@ -46,7 +70,7 @@ export default function CodeEditor() {
       height="100%"
       defaultValue={file.content || ""}
       language={getLanguage(file.name)}
-      theme={theme}
+      theme={editorTheme}
       onChange={(val) => {
         saveContent(activeFileId, val || "");
       }}
@@ -64,10 +88,22 @@ export default function CodeEditor() {
         bracketPairColorization: { enabled: true },
       }}
       loading={
-        <div className="flex items-center justify-center h-full bg-[#1e1e1e] text-[#969696]">
+        <div
+          className="flex h-full items-center justify-center"
+          style={{
+            backgroundColor: palette.appBg,
+            color: palette.textSecondary,
+          }}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-5 h-5 border-2 border-[#007acc] border-t-transparent rounded-full animate-spin" />
-            <span>Loading editor…</span>
+            <div
+              className="h-5 w-5 animate-spin rounded-full border-2 border-t-transparent"
+              style={{
+                borderColor: palette.accentSolid,
+                borderTopColor: "transparent",
+              }}
+            />
+            <span>Loading editor...</span>
           </div>
         </div>
       }

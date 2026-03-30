@@ -1,24 +1,33 @@
+import { usePluginTheme } from "@ensera/plugin-frontend";
 import { useEditorStore } from "../../store/editor.store";
+import { getEditorThemePalette } from "../../lib/theme";
 
 export default function EditorToolbar() {
-  const theme = useEditorStore((s) => s.theme);
-  const setTheme = useEditorStore((s) => s.setTheme);
   const fontSize = useEditorStore((s) => s.fontSize);
   const setFontSize = useEditorStore((s) => s.setFontSize);
   const saveState = useEditorStore((s) => s.saveState);
+  const theme = usePluginTheme();
+  const palette = getEditorThemePalette(theme.mode);
 
   return (
-    <div className="flex justify-between items-center px-3 py-2 border-b border-slate-800 bg-slate-950">
-      <div className="flex items-center gap-2">
-        <button
-          className="bg-slate-800 px-3 py-1 rounded text-sm hover:bg-slate-700"
-          onClick={() => setTheme(theme === "vs-dark" ? "vs-light" : "vs-dark")}
+    <div
+      className="flex justify-between items-center px-3 py-2 border-b"
+      style={{
+        borderColor: palette.border,
+        backgroundColor: palette.shellBg,
+        color: palette.textPrimary,
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <span
+          className="text-xs font-semibold uppercase tracking-[0.15em]"
+          style={{ color: palette.textSecondary }}
         >
-          Theme: {theme === "vs-dark" ? "Dark" : "Light"}
-        </button>
+          Explorer
+        </span>
 
         <div className="flex items-center gap-2 text-sm">
-          Font
+          <span style={{ color: palette.textSecondary }}>Font</span>
           <input
             type="range"
             min={12}
@@ -26,12 +35,14 @@ export default function EditorToolbar() {
             value={fontSize}
             onChange={(e) => setFontSize(Number(e.target.value))}
           />
-          {fontSize}
+          <span>{fontSize}</span>
         </div>
       </div>
 
-      <div className="text-sm text-slate-400">
+      <div className="text-sm" style={{ color: palette.textSecondary }}>
+        {saveState === "saving" && "Saving..."}
         {saveState === "saved" && "Saved"}
+        {saveState === "error" && "Error"}
       </div>
     </div>
   );

@@ -1,9 +1,10 @@
-import { useEditorStore, findNode } from "../store/editor.store";
 import { FiX } from "react-icons/fi";
-
-/* ========== Tab File Dot ========== */
+import { usePluginTheme } from "@ensera/plugin-frontend";
+import { useEditorStore, findNode } from "../store/editor.store";
+import { adaptFileAccent, getEditorThemePalette } from "../lib/theme";
 
 function TabDot({ name }: { name: string }) {
+  const theme = usePluginTheme();
   const ext = name.split(".").pop()?.toLowerCase() || "";
   const colorMap: Record<string, string> = {
     ts: "#3178c6",
@@ -15,19 +16,20 @@ function TabDot({ name }: { name: string }) {
     css: "#563d7c",
     scss: "#c6538c",
     md: "#519aba",
-    py: "#3572A5",
+    py: "#3572a5",
   };
+
   return (
     <span
       className="text-[10px] flex-shrink-0"
-      style={{ color: colorMap[ext] || "#969696" }}
+      style={{
+        color: adaptFileAccent(colorMap[ext] || "#969696", theme.mode),
+      }}
     >
       ●
     </span>
   );
 }
-
-/* ========== Tab Bar ========== */
 
 export default function TabBar() {
   const openTabs = useEditorStore((s) => s.openTabs);
@@ -35,11 +37,16 @@ export default function TabBar() {
   const handleFileClick = useEditorStore((s) => s.handleFileClick);
   const closeTab = useEditorStore((s) => s.closeTab);
   const tree = useEditorStore((s) => s.tree);
+  const theme = usePluginTheme();
+  const palette = getEditorThemePalette(theme.mode);
 
   if (openTabs.length === 0) return null;
 
   return (
-    <div className="flex bg-[#252526] h-[36px] flex-shrink-0 overflow-x-auto overflow-y-hidden custom-scrollbar-x">
+    <div
+      className="flex h-[36px] flex-shrink-0 overflow-x-auto overflow-y-hidden custom-scrollbar-x"
+      style={{ backgroundColor: palette.panelBg }}
+    >
       {openTabs.map((id) => {
         const node = findNode(tree, id);
         if (!node) return null;
@@ -49,32 +56,38 @@ export default function TabBar() {
         return (
           <div
             key={id}
-            className={`group relative flex items-center gap-2 pl-3 pr-2 h-full text-[13px] cursor-pointer flex-shrink-0 min-w-0 border-r border-[#252526] ${
-              isActive
-                ? "bg-[#1e1e1e] text-white"
-                : "bg-[#2d2d2d] text-[#969696] hover:bg-[#2a2d2e]"
-            }`}
+            className="group relative flex items-center gap-2 pl-3 pr-2 h-full text-[13px] cursor-pointer flex-shrink-0 min-w-0 border-r"
+            style={{
+              borderRightColor: palette.border,
+              backgroundColor: isActive ? palette.panelAltBg : palette.panelBg,
+              color: isActive ? palette.textPrimary : palette.textSecondary,
+            }}
             onClick={() => handleFileClick(id, false)}
           >
-            {/* Top accent for active tab */}
             {isActive && (
-              <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#007acc]" />
+              <div
+                className="absolute top-0 left-0 right-0 h-[2px]"
+                style={{ backgroundColor: palette.accentSolid }}
+              />
             )}
 
             <TabDot name={node.name} />
             <span className="truncate max-w-[120px]">{node.name}</span>
 
             <button
-              className={`p-0.5 rounded flex-shrink-0 transition-colors ${
-                isActive
-                  ? "hover:bg-[#3c3c3c] opacity-80 hover:opacity-100"
-                  : "opacity-0 group-hover:opacity-70 hover:!opacity-100 hover:bg-[#3c3c3c]"
+              className={`p-0.5 rounded flex-shrink-0 transition-opacity ${
+                isActive ? "opacity-80 hover:opacity-100" : "opacity-0 group-hover:opacity-70"
               }`}
+              style={{
+                backgroundColor: "transparent",
+                color: "inherit",
+              }}
               onClick={(e) => {
                 e.stopPropagation();
                 closeTab(id);
               }}
               title="Close"
+              type="button"
             >
               <FiX size={14} />
             </button>

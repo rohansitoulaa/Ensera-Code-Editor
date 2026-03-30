@@ -6,8 +6,8 @@ const {
   PGHOST,
   PGPORT,
   PGDATABASE,
-  PGUSER,
-  PGPASSWORD,
+  PGUSER = "postgres",
+  PGPASSWORD = "root",
   PGSSLMODE,
   NODE_ENV,
 } = process.env;
@@ -77,9 +77,7 @@ function resolveDbConfig() {
   };
 }
 
-export const pool = new Pool(
-  resolveDbConfig(),
-);
+export const pool = new Pool(resolveDbConfig());
 
 pool.on("error", (err: Error) => {
   // eslint-disable-next-line no-console
